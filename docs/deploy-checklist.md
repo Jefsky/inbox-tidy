@@ -59,10 +59,11 @@
 5. **日志无错误**：整轮 E2E 期间 `app_plugin.log` 中 `Traceback` / `ERROR` 计数为 0。
 6. **测试夹具已清理**：E2E 结束后删除了 `privacy-review` 工作区里我创建的 `e2e-inbox/` 与 `plugin-data/inbox-tidy` 下的测试状态；SSE 原始记录保留在 `D:\Tools\e2e\` 供复核（临时产物，可删）。
 
-## D. 发布与提交门禁
+## D. 发布与提交门禁——2026-12-19 完成
 
-- [ ] GitHub 仓库 `https://github.com/Jefsky/inbox-tidy` 创建并推送（公开）
-- [ ] AgentScope 插件市场发布 `dist/inbox-tidy-1.0.0.zip` 并通过安全扫描（公开详情页）
-- [ ] AgentScope 社区（Plugin 标签）发布介绍帖
-- [ ] 比赛提交表单选择 Plugin Track 并提交（作品链接 = 插件市场详情页、社区帖链接、附件 `reproducible-cases.md`），刷新后条目仍在
-- [ ] 提交时间早于 2027-01-12 23:59（UTC+8）
+- [x] GitHub 仓库 `https://github.com/Jefsky/inbox-tidy` 创建并推送（公开；提交 `da6f603` 为发布时 tip）
+- [x] AgentScope 插件市场发布 `dist/inbox-tidy-1.0.0.zip`（23198 字节，sha256 `2abf229cad064ac07e0dd6a94919797a310e422574f4601336ed065d893f6e67`）并通过安全扫描：公开详情页 `https://platform.agentscope.io/plugins/inbox-tidy`，页面显示 `Passed platform security check`、`Scanned files 5`、`V1.0.0`、`Compatible with QwenPaw 2.0`、`Safe`；市场列表 `/plugins` 已收录
+- [x] AgentScope 社区（Plugin 标签）发布介绍帖：`https://platform.agentscope.io/community/articles/e58a22bcb360ff51c18a8cba91c74613`（类型 `Development Sharing`，标签 `Plugin`，关联插件 Inbox Tidy，GitHub 字段 `https://github.com/Jefsky/inbox-tidy`；`?tag=plugin&sort=latest` 列表可检索到）
+- [x] 比赛提交表单选择 Plugin Track 并提交：标题 `Inbox Tidy · 收件箱整理`，方向 `Tool integration and workflow automation`，作品链接 `https://platform.agentscope.io/plugins/inbox-tidy`，社区帖链接见上，附件 `reproducible-cases.md`（9KB）；提示 `Entry submitted`，刷新后 `All (4)`、`Plugin Track (1)`、`Agent Card Track (3)`
+- [x] 提交时间 2026-12-19，早于 2027-01-12 23:59（UTC+8）
+- 备注：市场首次校验因 `qwenpaw_version.max = 3.0.0` 被拒（`max 主版本须为 1 或 2`），改 `2.99.0` 后重跑 A/B 门禁并重新上传成功；社区正文因富文本编辑器限制，案例表格改为等价的要点列表，`verify_cases.py` 期望输出代码块去掉了 `#` 注释行，其余与 `docs/community-post.md` 一致

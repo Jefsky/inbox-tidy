@@ -31,7 +31,7 @@ git commit -m "..."          # 提交信息按实际填写
 gh repo create Jefsky/inbox-tidy --public --source=. --remote=origin --push
 ```
 
-- [ ] 仓库链接：`https://github.com/Jefsky/inbox-tidy`（2026-12-19 创建并推送）
+- [x] 仓库链接：`https://github.com/Jefsky/inbox-tidy`（2026-12-19 创建并推送，公开仓库，默认分支 `main`）
 
 ## 2. 发布到 AgentScope 插件市场
 
@@ -46,13 +46,14 @@ gh repo create Jefsky/inbox-tidy --public --source=. --remote=origin --push
    - 勾选 Apache 2.0 权属确认
 5. 提交送审，等待安全扫描完成、页面对外可见
 
-- [ ] 插件市场详情页：待回填
+- [x] 插件市场详情页：`https://platform.agentscope.io/plugins/inbox-tidy`（2026-12-19 发布；安全扫描 `Passed platform security check`、`Scanned files 5`；页面上传包 sha256 `2abf229cad064ac07e0dd6a94919797a310e422574f4601336ed065d893f6e67`，23198 字节；插件市场列表已收录，显示 `V1.0.0 / Compatible with QwenPaw 2.0 / Tool / Scanned / Community`）
+- 备注：首次上传时 `qwenpaw_version.max = 3.0.0` 被市场校验拒绝（`plugin.json.qwenpaw_version.max 主版本须为 1 或 2`），改为 `2.99.0` 后重跑 A/B 门禁、重新提交 `--force` 安装并上传成功
 
 ## 3. 发布社区介绍帖（AgentScope 社区 · Plugin 标签）
 
 草稿见 [`community-post.md`](community-post.md)。
 
-- [ ] 社区帖链接：待回填
+- [x] 社区帖链接：`https://platform.agentscope.io/community/articles/e58a22bcb360ff51c18a8cba91c74613`（2026-12-19 发布；文章类型 `Development Sharing`，标签 `Plugin`，关联插件 `Inbox Tidy · 收件箱整理`，`From GitHub` → `https://github.com/Jefsky/inbox-tidy`；社区 Plugin 标签列表 `?tag=plugin&sort=latest` 可检索到）
 
 ## 4. 填写比赛提交表单（Plugin Track）
 
@@ -60,11 +61,11 @@ gh repo create Jefsky/inbox-tidy --public --source=. --remote=origin --push
 
 - 赛道：Plugin Track
 - 作品标题：`Inbox Tidy · 收件箱整理`
-- 方向：03 工具集成 / 工作流自动化（按表单选项选最接近项）
-- 作品链接（Entry link）：插件市场详情页
-- 社区介绍帖链接（Community post link）：待回填
-- 附件：`reproducible-cases.md`（内容即 [`reproducible-cases.md`](reproducible-cases.md)）
-- 提交后确认页面出现 `Entry submitted` / `Plugin Track` 计数，刷新后条目仍在
+- 方向：`Tool integration and workflow automation`（对应方向 03 工具集成 / 工作流自动化）
+- 作品链接（Entry link）：`https://platform.agentscope.io/plugins/inbox-tidy`
+- 社区介绍帖链接（Community post link）：`https://platform.agentscope.io/community/articles/e58a22bcb360ff51c18a8cba91c74613`
+- 附件：`reproducible-cases.md`（9KB，内容即 [`reproducible-cases.md`](reproducible-cases.md)）
+- 提交后确认页面出现 `Entry submitted`，刷新后仍在：`All (4)`、`Plugin Track (1)`、`Agent Card Track (3)`（2026-12-19 提交并刷新核对）
 
 ## 提交前自查
 
@@ -73,7 +74,7 @@ gh repo create Jefsky/inbox-tidy --public --source=. --remote=origin --push
 - [x] 官方检查 `--runtime` ok，生命周期 load / activation / cleanup 全部 passed，无 findings
 - [x] 发布 zip 通过解压 → 官方检查 → `PluginTestHost` 冒烟
 - [x] 真实 QwenPaw 2.3.1 自然语言对话走通 plan → apply → undo → history
-- [ ] GitHub 仓库公开可见
-- [ ] 插件市场详情页公开可见且 README 渲染正常
-- [ ] 社区帖已发布且链接可访问
-- [ ] 比赛表单已提交、刷新后条目仍在
+- [x] GitHub 仓库公开可见（`gh repo view Jefsky/inbox-tidy`：PUBLIC）
+- [x] 插件市场详情页公开可见且 README 渲染正常
+- [x] 社区帖已发布且链接可访问
+- [x] 比赛表单已提交、刷新后条目仍在

@@ -1,10 +1,11 @@
-# 社区介绍帖草稿
+# 社区介绍帖
 
-> 状态：草稿（待发布到 AgentScope 社区 Plugin 标签；发布后回填链接）。
-
-**标题（备选）**
-1. 参加 QwenPaw 开发大赛｜做了个收件箱整理插件 Inbox Tidy：先给计划，你点头才移动，反悔一键撤回
-2. 下载文件夹越堆越乱又不敢让 AI 直接动手？这个 QwenPaw 插件只出计划不动手，确认后才整理，每步都能撤回
+> 状态：已发布（2026-12-19）。
+> - 实际标题（备选 1 的缩短版）：`做了个收件箱整理插件 Inbox Tidy：先给计划，你点头才移动，反悔一键撤回`
+> - 链接：https://platform.agentscope.io/community/articles/e58a22bcb360ff51c18a8cba91c74613
+> - 表单设置：文章类型 `Development Sharing`；标签 `Plugin`；关联插件 `Inbox Tidy · 收件箱整理`；GitHub 仓库字段填 `https://github.com/Jefsky/inbox-tidy`
+> - 正文与下方草稿的差异（受社区富文本编辑器限制）：案例表格改为等价的三条要点列表；`verify_cases.py` 期望输出代码块去掉了 `#` 注释行；验证结果里新增一条"AgentScope 插件市场安全校验通过（Scanned files 5）"；文末链接改为 插件市场 / GitHub / 授权 三条。
+> - 原始备选标题：
 
 ---
 
@@ -89,7 +90,7 @@ qwenpaw plugin install ./inbox-tidy
 或在 AgentScope 插件市场搜索 **Inbox Tidy · 收件箱整理** 安装。
 
 - GitHub：https://github.com/Jefsky/inbox-tidy
-- 插件市场：待发布后回填
+- 插件市场：https://platform.agentscope.io/plugins/inbox-tidy
 - 授权：Apache License 2.0
 
 ## 适合谁
