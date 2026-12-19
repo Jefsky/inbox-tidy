@@ -7,6 +7,6 @@
   "author": "Jefsky",
   "entry": {"backend": "main.py"},
   "dependencies": [],
-  "qwenpaw_version": {"min": "2.0.0", "max": "3.0.0"},
+  "qwenpaw_version": {"min": "2.0.0", "max": "2.99.0"},
   "sdk": {"version": "1.2.0", "capabilities": ["tools", "storage", "logging"]}
 }

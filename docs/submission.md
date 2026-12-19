@@ -37,7 +37,7 @@ gh repo create Jefsky/inbox-tidy --public --source=. --remote=origin --push
 
 1. 打开 https://platform.agentscope.io/plugins/publish
 2. 上传 `dist/inbox-tidy-1.0.0.zip`（仅 5 个运行时文件：`plugin.json`、`main.py`、`core.py`、`README.md`、`LICENSE`）
-3. 核对自动解析字段（名称、版本 1.0.0、类型 Tool、入口 `main.py`、SDK 1.2.0、QwenPaw min 2.0.0 / max 3.0.0）
+3. 核对自动解析字段（名称、版本 1.0.0、类型 Tool、入口 `main.py`、SDK 1.2.0、QwenPaw min 2.0.0 / max 2.99.0）
 4. 填写：
    - Plugin type：Tool（如有细化类型选最接近项）
    - Description：收件箱整理，plan / apply / undo / history，先计划后执行可撤回，不删除不覆盖，仅顶层文件

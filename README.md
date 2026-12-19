@@ -205,7 +205,7 @@ inbox-tidy/
 
 ## 兼容性与限制
 
-- **QwenPaw**：`plugin.json` 声明 `qwenpaw_version: min 2.0.0, max 3.0.0`，公共 SDK `1.2.0`，capabilities：`tools`、`storage`、`logging`；在本机 **QwenPaw 2.3.1** 上通过官方 `plugins.check --runtime` 与 `PluginTestHost` 测试。
+- **QwenPaw**：`plugin.json` 声明 `qwenpaw_version: min 2.0.0, max 2.99.0`（即兼容整个 2.x；插件市场校验要求 max 主版本为 1 或 2），公共 SDK `1.2.0`，capabilities：`tools`、`storage`、`logging`；在本机 **QwenPaw 2.3.1** 上通过官方 `plugins.check --runtime` 与 `PluginTestHost` 测试。
 - **Python**：核心逻辑仅用标准库，Python 3.9+（`Path.is_relative_to`）；本机以 Python 3.13.5 验证。
 - **设计边界**（有意为之，避免“整理工具变成删文件工具”）：
   - 只整理指定文件夹的**顶层文件**，不递归子文件夹；
