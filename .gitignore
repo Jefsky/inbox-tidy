@@ -5,3 +5,5 @@ dist/
 *.egg-info/
 .DS_Store
 Thumbs.db
+!cases/**/.DS_Store
+!cases/**/Thumbs.db
