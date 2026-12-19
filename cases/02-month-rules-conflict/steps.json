@@ -1,0 +1,29 @@
+[
+  {
+    "tool": "plan",
+    "args": {
+      "source_dir": "inbox",
+      "layout": "month",
+      "rules": {
+        "Logs": [
+          ".log"
+        ],
+        "design": [
+          ".psd"
+        ]
+      }
+    }
+  },
+  {
+    "tool": "apply",
+    "args": {
+      "plan_id": "p-0001"
+    }
+  },
+  {
+    "tool": "history",
+    "args": {
+      "limit": 5
+    }
+  }
+]

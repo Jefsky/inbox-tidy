@@ -1,0 +1,266 @@
+{
+  "case": "03-undo-guards",
+  "steps": [
+    {
+      "tool": "plan",
+      "ok": true,
+      "plan_id": "p-0001",
+      "plan": {
+        "plan_id": "p-0001",
+        "status": "planned",
+        "layout": "category",
+        "rules": {},
+        "source_dir": "inbox",
+        "dest_dir": "organized/inbox",
+        "summary": {
+          "scanned": 3,
+          "move": 3,
+          "skip_duplicate": 0,
+          "ignored": 0,
+          "by_category": {
+            "documents": 1,
+            "images": 1,
+            "spreadsheets": 1
+          },
+          "duplicates": [],
+          "conflicts_renamed": []
+        },
+        "entries": {
+          "a.pdf": {
+            "action": "move",
+            "category": "documents",
+            "dest": "organized/inbox/documents/a.pdf",
+            "duplicate_of": null
+          },
+          "b.png": {
+            "action": "move",
+            "category": "images",
+            "dest": "organized/inbox/images/b.png",
+            "duplicate_of": null
+          },
+          "c.xlsx": {
+            "action": "move",
+            "category": "spreadsheets",
+            "dest": "organized/inbox/spreadsheets/c.xlsx",
+            "duplicate_of": null
+          }
+        }
+      },
+      "message_contains": [
+        "尚未移动任何文件",
+        "p-0001"
+      ]
+    },
+    {
+      "tool": "apply",
+      "ok": true,
+      "already_applied": false,
+      "plan_id": "p-0001",
+      "batch_id": "b-0001",
+      "moved": 3,
+      "skipped_duplicates": 0,
+      "plan_status": "applied",
+      "message_contains": [
+        "批次 b-0001"
+      ]
+    },
+    {
+      "tool": "write_file",
+      "ok": true,
+      "written": "organized/inbox/documents/a.pdf",
+      "size": 18
+    },
+    {
+      "tool": "undo",
+      "ok": false,
+      "error": "无法撤回，未改动任何文件：\n- a.pdf：目标文件已被修改或在整理后被替换"
+    },
+    {
+      "tool": "write_file",
+      "ok": true,
+      "written": "organized/inbox/documents/a.pdf",
+      "size": 15
+    },
+    {
+      "tool": "write_file",
+      "ok": true,
+      "written": "inbox/a.pdf",
+      "size": 9
+    },
+    {
+      "tool": "undo",
+      "ok": false,
+      "error": "无法撤回，未改动任何文件：\n- a.pdf：原位置已被占用（<workspace>/inbox/a.pdf）"
+    },
+    {
+      "tool": "remove_file",
+      "ok": true,
+      "removed": "inbox/a.pdf"
+    },
+    {
+      "tool": "undo",
+      "ok": true,
+      "batch_id": "b-0001",
+      "plan_id": "p-0001",
+      "restored": 3,
+      "message_contains": [
+        "已撤回"
+      ]
+    },
+    {
+      "tool": "history",
+      "ok": true,
+      "history": {
+        "plans": [
+          {
+            "plan_id": "p-0001",
+            "status": "undone",
+            "layout": "category",
+            "source_dir": "inbox",
+            "dest_dir": "organized/inbox",
+            "move": 3,
+            "skip_duplicate": 0,
+            "ignored": 0,
+            "batch_id": "b-0001"
+          }
+        ],
+        "batches": [
+          {
+            "batch_id": "b-0001",
+            "plan_id": "p-0001",
+            "status": "undone",
+            "moved": 3,
+            "planned": 3,
+            "skipped_duplicates": 0
+          }
+        ]
+      }
+    },
+    {
+      "tool": "undo",
+      "ok": false,
+      "error": "批次 b-0001 已经撤回过了。"
+    },
+    {
+      "tool": "apply",
+      "ok": false,
+      "error": "计划 p-0001 已撤回；如需再次整理请重新生成计划。"
+    },
+    {
+      "tool": "plan",
+      "ok": true,
+      "plan_id": "p-0002",
+      "plan": {
+        "plan_id": "p-0002",
+        "status": "planned",
+        "layout": "category",
+        "rules": {},
+        "source_dir": "inbox",
+        "dest_dir": "organized/inbox",
+        "summary": {
+          "scanned": 3,
+          "move": 3,
+          "skip_duplicate": 0,
+          "ignored": 0,
+          "by_category": {
+            "documents": 1,
+            "images": 1,
+            "spreadsheets": 1
+          },
+          "duplicates": [],
+          "conflicts_renamed": []
+        },
+        "entries": {
+          "a.pdf": {
+            "action": "move",
+            "category": "documents",
+            "dest": "organized/inbox/documents/a.pdf",
+            "duplicate_of": null
+          },
+          "b.png": {
+            "action": "move",
+            "category": "images",
+            "dest": "organized/inbox/images/b.png",
+            "duplicate_of": null
+          },
+          "c.xlsx": {
+            "action": "move",
+            "category": "spreadsheets",
+            "dest": "organized/inbox/spreadsheets/c.xlsx",
+            "duplicate_of": null
+          }
+        }
+      },
+      "message_contains": [
+        "尚未移动任何文件",
+        "p-0002"
+      ]
+    },
+    {
+      "tool": "write_file",
+      "ok": true,
+      "written": "inbox/a.pdf",
+      "size": 28
+    },
+    {
+      "tool": "apply",
+      "ok": false,
+      "error": "计划已过期，未移动任何文件：\n- a.pdf：源文件在生成计划后被改动\n请重新生成计划后再执行。"
+    },
+    {
+      "tool": "history",
+      "ok": true,
+      "history": {
+        "plans": [
+          {
+            "plan_id": "p-0002",
+            "status": "planned",
+            "layout": "category",
+            "source_dir": "inbox",
+            "dest_dir": "organized/inbox",
+            "move": 3,
+            "skip_duplicate": 0,
+            "ignored": 0,
+            "batch_id": null
+          },
+          {
+            "plan_id": "p-0001",
+            "status": "undone",
+            "layout": "category",
+            "source_dir": "inbox",
+            "dest_dir": "organized/inbox",
+            "move": 3,
+            "skip_duplicate": 0,
+            "ignored": 0,
+            "batch_id": "b-0001"
+          }
+        ],
+        "batches": [
+          {
+            "batch_id": "b-0001",
+            "plan_id": "p-0001",
+            "status": "undone",
+            "moved": 3,
+            "planned": 3,
+            "skipped_duplicates": 0
+          }
+        ]
+      }
+    },
+    {
+      "tool": "plan",
+      "ok": false,
+      "error": "source_dir 必须位于当前工作区内：../outside"
+    },
+    {
+      "tool": "plan",
+      "ok": false,
+      "error": "目标目录不能位于源目录内部"
+    }
+  ],
+  "tree": [
+    "inbox/a.pdf",
+    "inbox/b.png",
+    "inbox/c.xlsx"
+  ]
+}

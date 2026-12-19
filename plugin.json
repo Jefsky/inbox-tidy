@@ -1,0 +1,12 @@
+{
+  "id": "inbox-tidy",
+  "name": "Inbox Tidy · 收件箱整理",
+  "version": "1.0.0",
+  "type": "tool",
+  "description": "Safely tidy a workspace folder: classify files by type, skip duplicates, rename collisions, and undo every batch.",
+  "author": "Jefsky",
+  "entry": {"backend": "main.py"},
+  "dependencies": [],
+  "qwenpaw_version": {"min": "2.0.0", "max": "3.0.0"},
+  "sdk": {"version": "1.2.0", "capabilities": ["tools", "storage", "logging"]}
+}

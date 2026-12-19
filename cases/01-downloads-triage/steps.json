@@ -1,0 +1,20 @@
+[
+  {
+    "tool": "plan",
+    "args": {
+      "source_dir": "downloads"
+    }
+  },
+  {
+    "tool": "apply",
+    "args": {
+      "plan_id": "p-0001"
+    }
+  },
+  {
+    "tool": "history",
+    "args": {
+      "limit": 5
+    }
+  }
+]

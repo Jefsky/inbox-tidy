@@ -1,0 +1,122 @@
+{
+  "case": "02-month-rules-conflict",
+  "steps": [
+    {
+      "tool": "plan",
+      "ok": true,
+      "plan_id": "p-0001",
+      "plan": {
+        "plan_id": "p-0001",
+        "status": "planned",
+        "layout": "month",
+        "rules": {
+          "logs": [
+            ".log"
+          ],
+          "design": [
+            ".psd"
+          ]
+        },
+        "source_dir": "inbox",
+        "dest_dir": "organized/inbox",
+        "summary": {
+          "scanned": 4,
+          "move": 4,
+          "skip_duplicate": 0,
+          "ignored": 0,
+          "by_category": {
+            "design": 1,
+            "documents": 2,
+            "logs": 1
+          },
+          "duplicates": [],
+          "conflicts_renamed": [
+            {
+              "name": "合同.pdf",
+              "dest": "organized/inbox/documents/2026-10/合同 (2).pdf"
+            }
+          ]
+        },
+        "entries": {
+          "design.psd": {
+            "action": "move",
+            "category": "design",
+            "dest": "organized/inbox/design/2026-10/design.psd",
+            "duplicate_of": null
+          },
+          "nov.pdf": {
+            "action": "move",
+            "category": "documents",
+            "dest": "organized/inbox/documents/2026-11/nov.pdf",
+            "duplicate_of": null
+          },
+          "server.log": {
+            "action": "move",
+            "category": "logs",
+            "dest": "organized/inbox/logs/2026-10/server.log",
+            "duplicate_of": null
+          },
+          "合同.pdf": {
+            "action": "move",
+            "category": "documents",
+            "dest": "organized/inbox/documents/2026-10/合同 (2).pdf",
+            "duplicate_of": null
+          }
+        }
+      },
+      "message_contains": [
+        "尚未移动任何文件",
+        "p-0001"
+      ]
+    },
+    {
+      "tool": "apply",
+      "ok": true,
+      "already_applied": false,
+      "plan_id": "p-0001",
+      "batch_id": "b-0001",
+      "moved": 4,
+      "skipped_duplicates": 0,
+      "plan_status": "applied",
+      "message_contains": [
+        "批次 b-0001"
+      ]
+    },
+    {
+      "tool": "history",
+      "ok": true,
+      "history": {
+        "plans": [
+          {
+            "plan_id": "p-0001",
+            "status": "applied",
+            "layout": "month",
+            "source_dir": "inbox",
+            "dest_dir": "organized/inbox",
+            "move": 4,
+            "skip_duplicate": 0,
+            "ignored": 0,
+            "batch_id": "b-0001"
+          }
+        ],
+        "batches": [
+          {
+            "batch_id": "b-0001",
+            "plan_id": "p-0001",
+            "status": "applied",
+            "moved": 4,
+            "planned": 4,
+            "skipped_duplicates": 0
+          }
+        ]
+      }
+    }
+  ],
+  "tree": [
+    "organized/inbox/design/2026-10/design.psd",
+    "organized/inbox/documents/2026-10/合同 (2).pdf",
+    "organized/inbox/documents/2026-10/合同.pdf",
+    "organized/inbox/documents/2026-11/nov.pdf",
+    "organized/inbox/logs/2026-10/server.log"
+  ]
+}

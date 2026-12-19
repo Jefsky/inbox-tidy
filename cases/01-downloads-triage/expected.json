@@ -1,0 +1,133 @@
+{
+  "case": "01-downloads-triage",
+  "steps": [
+    {
+      "tool": "plan",
+      "ok": true,
+      "plan_id": "p-0001",
+      "plan": {
+        "plan_id": "p-0001",
+        "status": "planned",
+        "layout": "category",
+        "rules": {},
+        "source_dir": "downloads",
+        "dest_dir": "organized/downloads",
+        "summary": {
+          "scanned": 9,
+          "move": 5,
+          "skip_duplicate": 1,
+          "ignored": 3,
+          "by_category": {
+            "images": 2,
+            "others": 1,
+            "documents": 1,
+            "spreadsheets": 1
+          },
+          "duplicates": [
+            {
+              "name": "旧发票.pdf",
+              "duplicate_of": "发票_2026Q4.pdf"
+            }
+          ],
+          "conflicts_renamed": []
+        },
+        "entries": {
+          "mystery.bin": {
+            "action": "move",
+            "category": "images",
+            "dest": "organized/downloads/images/mystery.bin",
+            "duplicate_of": null
+          },
+          "notes.xyz": {
+            "action": "move",
+            "category": "others",
+            "dest": "organized/downloads/others/notes.xyz",
+            "duplicate_of": null
+          },
+          "发票_2026Q4.pdf": {
+            "action": "move",
+            "category": "documents",
+            "dest": "organized/downloads/documents/发票_2026Q4.pdf",
+            "duplicate_of": null
+          },
+          "旅行照片.png": {
+            "action": "move",
+            "category": "images",
+            "dest": "organized/downloads/images/旅行照片.png",
+            "duplicate_of": null
+          },
+          "旧发票.pdf": {
+            "action": "skip_duplicate",
+            "category": "documents",
+            "dest": null,
+            "duplicate_of": "发票_2026Q4.pdf"
+          },
+          "预算表.xlsx": {
+            "action": "move",
+            "category": "spreadsheets",
+            "dest": "organized/downloads/spreadsheets/预算表.xlsx",
+            "duplicate_of": null
+          }
+        }
+      },
+      "message_contains": [
+        "尚未移动任何文件",
+        "p-0001"
+      ]
+    },
+    {
+      "tool": "apply",
+      "ok": true,
+      "already_applied": false,
+      "plan_id": "p-0001",
+      "batch_id": "b-0001",
+      "moved": 5,
+      "skipped_duplicates": 1,
+      "plan_status": "applied",
+      "message_contains": [
+        "批次 b-0001"
+      ]
+    },
+    {
+      "tool": "history",
+      "ok": true,
+      "history": {
+        "plans": [
+          {
+            "plan_id": "p-0001",
+            "status": "applied",
+            "layout": "category",
+            "source_dir": "downloads",
+            "dest_dir": "organized/downloads",
+            "move": 5,
+            "skip_duplicate": 1,
+            "ignored": 3,
+            "batch_id": "b-0001"
+          }
+        ],
+        "batches": [
+          {
+            "batch_id": "b-0001",
+            "plan_id": "p-0001",
+            "status": "applied",
+            "moved": 5,
+            "planned": 5,
+            "skipped_duplicates": 1
+          }
+        ]
+      }
+    }
+  ],
+  "tree": [
+    "downloads/.DS_Store",
+    "downloads/Thumbs.db",
+    "downloads/big.zip.part",
+    "downloads/nested/inner.pdf",
+    "downloads/旧发票.pdf",
+    "organized/downloads/documents/发票_2026Q4.pdf",
+    "organized/downloads/images/mystery.bin",
+    "organized/downloads/images/旅行照片.png",
+    "organized/downloads/others/notes.xyz",
+    "organized/downloads/spreadsheets/预算表.xlsx"
+  ]
+}

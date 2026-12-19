@@ -1,0 +1,114 @@
+[
+  {
+    "tool": "plan",
+    "args": {
+      "source_dir": "inbox"
+    }
+  },
+  {
+    "tool": "apply",
+    "args": {
+      "plan_id": "p-0001"
+    }
+  },
+  {
+    "tool": "write_file",
+    "args": {
+      "path": "organized/inbox/documents/a.pdf",
+      "content": "%PDF-1.7 TAMPERED\n"
+    }
+  },
+  {
+    "tool": "undo",
+    "args": {
+      "batch_id": "b-0001"
+    }
+  },
+  {
+    "tool": "write_file",
+    "args": {
+      "path": "organized/inbox/documents/a.pdf",
+      "content": "%PDF-1.7 alpha\n"
+    }
+  },
+  {
+    "tool": "write_file",
+    "args": {
+      "path": "inbox/a.pdf",
+      "content": "occupied\n"
+    }
+  },
+  {
+    "tool": "undo",
+    "args": {
+      "batch_id": "b-0001"
+    }
+  },
+  {
+    "tool": "remove_file",
+    "args": {
+      "path": "inbox/a.pdf"
+    }
+  },
+  {
+    "tool": "undo",
+    "args": {
+      "batch_id": "b-0001"
+    }
+  },
+  {
+    "tool": "history",
+    "args": {
+      "limit": 5
+    }
+  },
+  {
+    "tool": "undo",
+    "args": {
+      "batch_id": "b-0001"
+    }
+  },
+  {
+    "tool": "apply",
+    "args": {
+      "plan_id": "p-0001"
+    }
+  },
+  {
+    "tool": "plan",
+    "args": {
+      "source_dir": "inbox"
+    }
+  },
+  {
+    "tool": "write_file",
+    "args": {
+      "path": "inbox/a.pdf",
+      "content": "%PDF-1.7 changed after plan\n"
+    }
+  },
+  {
+    "tool": "apply",
+    "args": {
+      "plan_id": "p-0002"
+    }
+  },
+  {
+    "tool": "history",
+    "args": {
+      "limit": 5
+    }
+  },
+  {
+    "tool": "plan",
+    "args": {
+      "source_dir": "../outside"
+    }
+  },
+  {
+    "tool": "plan",
+    "args": {
+      "source_dir": "."
+    }
+  }
+]
