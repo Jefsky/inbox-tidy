@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import defaultdict
+from contextlib import asynccontextmanager
 
 from qwenpaw.plugins import PluginContext, SDKAccessError, SDKError
 from qwenpaw.plugins.tools import ToolContext, ToolResult, ToolSpec
@@ -12,6 +13,7 @@ from qwenpaw.plugins.tools import ToolContext, ToolResult, ToolSpec
 import core
 
 STATE_FILE = "state.json"
+STATE_LOCK_FILE = "state.lock"
 TOOL_NAMES = (
     "inbox_tidy_plan",
     "inbox_tidy_apply",
@@ -35,6 +37,18 @@ def _string_arg(arguments: dict, key: str, *, required: bool = False, default: s
 class Plugin:
     def __init__(self) -> None:
         self._locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+    @asynccontextmanager
+    async def _serialized(self, call: ToolContext):
+        """Serialize state access in-process and across processes (per-workspace lock file)."""
+        async with self._locks[call.workspace_id]:
+            call.workspace_ops.directory
+            lock = core.WorkspaceLock(call.storage.path(STATE_LOCK_FILE))
+            await asyncio.to_thread(lock.acquire)
+            try:
+                yield
+            finally:
+                await asyncio.to_thread(lock.release)
 
     @staticmethod
     async def _resolve(call: ToolContext, path_text: str, label: str):
@@ -62,8 +76,7 @@ class Plugin:
             dest_text = _string_arg(arguments, "dest_dir")
             layout = _string_arg(arguments, "layout", default="category") or "category"
             rules = arguments.get("rules")
-            async with self._locks[call.workspace_id]:
-                call.workspace_ops.directory
+            async with self._serialized(call):
                 source = await self._resolve(call, source_text, "source_dir")
                 if not dest_text:
                     dest_text = f"organized/{source.name or 'files'}"
@@ -98,8 +111,7 @@ class Plugin:
     async def apply(self, call: ToolContext, arguments: dict) -> ToolResult:
         try:
             plan_id = _string_arg(arguments, "plan_id", required=True)
-            async with self._locks[call.workspace_id]:
-                call.workspace_ops.directory
+            async with self._serialized(call):
                 state = self._load_state(call)
                 state, outcome = core.apply_plan(
                     state,
@@ -127,8 +139,7 @@ class Plugin:
     async def undo(self, call: ToolContext, arguments: dict) -> ToolResult:
         try:
             batch_id = _string_arg(arguments, "batch_id") or None
-            async with self._locks[call.workspace_id]:
-                call.workspace_ops.directory
+            async with self._serialized(call):
                 state = self._load_state(call)
                 state, outcome = core.undo_batch(
                     state,
@@ -159,8 +170,7 @@ class Plugin:
                 limit = 10
             if isinstance(limit, bool) or not isinstance(limit, int):
                 raise core.TidyError("参数 limit 必须是 1 到 50 之间的整数")
-            async with self._locks[call.workspace_id]:
-                call.workspace_ops.directory
+            async with self._serialized(call):
                 state = self._load_state(call)
                 report = core.list_history(state, limit)
             return ToolResult.text(core.format_history(report))

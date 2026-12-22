@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Verify the built zip: unzip, run the official checker, run a PluginTestHost smoke test.
 
-Requires the QwenPaw interpreter (D:/Tools/qwenpaw-venv/Scripts/python.exe).
+Requires a Python interpreter that has QwenPaw installed (the same one used
+for ``python -m qwenpaw.plugins.check``).
 """
 
 from __future__ import annotations

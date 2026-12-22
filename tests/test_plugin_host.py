@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Host integration tests using the real QwenPaw public SDK PluginTestHost.
 
-Run with the QwenPaw virtualenv Python:
-    D:/Tools/qwenpaw-venv/Scripts/python.exe -m unittest tests.test_plugin_host -v
+Run with a Python interpreter that has QwenPaw installed:
+    python -m unittest tests.test_plugin_host -v
 """
 
 from __future__ import annotations
@@ -251,6 +251,22 @@ class PluginHostTests(unittest.IsolatedAsyncioTestCase):
                 (ws / "organized" / "inbox" / "documents" / "report.pdf").read_bytes(),
                 b"%PDF-1.7 edited by user",
             )
+
+
+    async def test_lock_released_after_failed_calls(self):
+        ws = self.workspace()
+        write(ws / "inbox" / "a.pdf", b"%PDF-1.7 a")
+
+        async with PluginTestHost(self.tmp) as host:
+            await host.load(ROOT)
+            await host.available_tools(workspace_id="test")
+            bad_apply = await host.call_tool("inbox_tidy_apply", {"plan_id": "p-9999"})
+            self.assertTrue(bad_apply.is_error)
+            bad_undo = await host.call_tool("inbox_tidy_undo", {})
+            self.assertTrue(bad_undo.is_error)
+            result = await host.call_tool("inbox_tidy_plan", {"source_dir": "inbox"})
+            self.assertFalse(result.is_error, text_of(result))
+            self.assertIn("p-0001", text_of(result))
 
 
 if __name__ == "__main__":

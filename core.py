@@ -7,11 +7,13 @@ tested and reproduced without QwenPaw.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
 import re
 import shutil
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -427,19 +429,127 @@ def _find_batch(state: dict, batch_id: str) -> dict:
 
 
 def _check_contained(path: Path, root: Path, label: str) -> None:
+    """Boundary check: parent directories are canonicalized, the leaf is judged as-is.
+
+    Only the parent chain is resolved, so a workspace mounted under a symlink or
+    junction still matches its canonical root. A symlinked leaf is not followed
+    here; the regular-file checks reject it separately at operation time.
+    """
     lexical = Path(os.path.abspath(str(path)))
-    if not lexical.is_relative_to(Path(os.path.abspath(str(root)))):
+    root_lexical = Path(os.path.abspath(str(root)))
+    if not lexical.is_relative_to(root_lexical) or lexical.name in ("", ".", ".."):
         raise TidyError(f"计划数据异常：{label}路径越界（{path}），已拒绝执行")
     try:
-        resolved = path.resolve()
-    except OSError:
-        return
-    if not resolved.is_relative_to(root.resolve()):
+        parent_resolved = lexical.parent.resolve()
+        root_resolved = root_lexical.resolve()
+    except (OSError, RuntimeError) as exc:
+        raise TidyError(f"计划数据异常：{label}路径无法解析（{path}），已拒绝执行") from exc
+    if not parent_resolved.is_relative_to(root_resolved):
         raise TidyError(f"计划数据异常：{label}路径越界（{path}），已拒绝执行")
+
+
+def _require_contained_oserror(path: Path, root: Path, label: str) -> None:
+    try:
+        _check_contained(path, root, label)
+    except TidyError as exc:
+        raise OSError(str(exc)) from exc
 
 
 def lexical_root(root: Path) -> Path:
     return Path(os.path.abspath(str(root)))
+
+
+LOCK_TIMEOUT_SECONDS = 30.0
+
+
+class WorkspaceLock:
+    """Cross-process advisory lock file held around every state read-modify-write.
+
+    The lock is OS-level (msvcrt byte-range lock on Windows, flock elsewhere), so
+    it disappears when the holding process exits and never leaves a stale lock.
+    """
+
+    def __init__(self, path, *, timeout: float = LOCK_TIMEOUT_SECONDS, poll: float = 0.05):
+        self.path = Path(path)
+        self.timeout = timeout
+        self.poll = poll
+        self._fd: int | None = None
+
+    @staticmethod
+    def _try_lock(fd: int) -> None:
+        if os.name == "nt":
+            import msvcrt
+
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    @staticmethod
+    def _contention(exc: OSError) -> bool:
+        if os.name == "nt":
+            return exc.errno in (errno.EACCES, errno.EDEADLK) or getattr(exc, "winerror", None) in (33, 36)
+        return exc.errno in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK)
+
+    def acquire(self) -> None:
+        if self._fd is not None:
+            return
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_BINARY", 0)
+            fd = os.open(str(self.path), flags, 0o600)
+        except OSError as exc:
+            raise TidyError(f"无法获取工作区锁：{exc}") from exc
+        deadline = time.monotonic() + self.timeout
+        try:
+            while True:
+                try:
+                    self._try_lock(fd)
+                    break
+                except OSError as exc:
+                    if not self._contention(exc):
+                        raise TidyError(f"无法获取工作区锁：{exc}") from exc
+                    if time.monotonic() >= deadline:
+                        raise TidyError("另一个整理操作正在进行（工作区锁被占用），请稍后重试。") from exc
+                    time.sleep(self.poll)
+        except BaseException:
+            os.close(fd)
+            raise
+        self._fd = fd
+
+    def release(self) -> None:
+        fd = self._fd
+        self._fd = None
+        if fd is None:
+            return
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                try:
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
+            else:
+                import fcntl
+
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                except OSError:
+                    pass
+        finally:
+            os.close(fd)
+
+    def __enter__(self) -> "WorkspaceLock":
+        self.acquire()
+        return self
+
+    def __exit__(self, *_exc) -> bool:
+        self.release()
+        return False
 
 
 def _ensure_dirs(directory: Path) -> list[Path]:
@@ -458,10 +568,66 @@ def _ensure_dirs(directory: Path) -> list[Path]:
     return created
 
 
+def _copy_move_no_clobber(source: Path, destination: Path) -> None:
+    """Cross-device fallback: reserve the destination with O_EXCL, then copy and unlink."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    try:
+        fd = os.open(str(destination), flags, 0o600)
+    except FileExistsError as exc:
+        raise OSError(f"目标文件已存在：{destination}") from exc
+    try:
+        with os.fdopen(fd, "wb") as out_stream, open(source, "rb") as in_stream:
+            shutil.copyfileobj(in_stream, out_stream)
+            out_stream.flush()
+            os.fsync(out_stream.fileno())
+        shutil.copystat(source, destination)
+    except BaseException:
+        try:
+            os.unlink(destination)
+        except OSError:
+            pass
+        raise
+    os.unlink(source)
+
+
 def _move_file(source: Path, destination: Path) -> None:
-    if os.path.lexists(destination):
-        raise OSError(f"目标文件已存在：{destination}")
-    shutil.move(str(source), str(destination))
+    """Move without ever replacing an existing destination.
+
+    Same-volume moves are one atomic no-replace rename (Windows) or hard link +
+    unlink (POSIX); only the cross-device fallback copies, and it reserves the
+    destination with O_EXCL first.
+    """
+    if os.name == "nt":
+        try:
+            os.rename(source, destination)
+            return
+        except FileExistsError as exc:
+            raise OSError(f"目标文件已存在：{destination}") from exc
+        except OSError as exc:
+            if exc.errno != errno.EXDEV:
+                raise
+        _copy_move_no_clobber(source, destination)
+        return
+    try:
+        try:
+            os.link(source, destination, follow_symlinks=False)
+        except NotImplementedError:
+            os.link(source, destination)
+    except FileExistsError as exc:
+        raise OSError(f"目标文件已存在：{destination}") from exc
+    except OSError as exc:
+        if exc.errno not in (errno.EXDEV, errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP):
+            raise
+        _copy_move_no_clobber(source, destination)
+        return
+    try:
+        os.unlink(source)
+    except OSError:
+        try:
+            os.unlink(destination)
+        except OSError:
+            pass
+        raise
 
 
 def _persist(persist, state: dict) -> None:
@@ -591,6 +757,8 @@ def apply_plan(
                 raise OSError(f"目标目录不可用：{destination.parent}")
             if not source.is_file() or source.is_symlink():
                 raise OSError(f"源文件在移动前消失：{source}")
+            _require_contained_oserror(source, source_root, "源文件")
+            _require_contained_oserror(destination, dest_root, "目标文件")
             _move_file(source, destination)
             batch["done"].append(move)
             _persist(persist, state)
@@ -711,6 +879,8 @@ def undo_batch(
             source = Path(move["source"])
             destination = Path(move["dest"])
             _ensure_dirs(source.parent)
+            _require_contained_oserror(source, source_root, "源文件")
+            _require_contained_oserror(destination, dest_root, "目标文件")
             _move_file(destination, source)
     except OSError as exc:
         raise TidyError(f"撤回过程中出错，请用 inbox_tidy_history 核对批次状态：{exc}") from exc

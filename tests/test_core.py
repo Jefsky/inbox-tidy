@@ -4,13 +4,17 @@
 from __future__ import annotations
 
 import json
+import multiprocessing
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -24,6 +28,37 @@ def write(path: Path, data: bytes | str) -> Path:
         data = data.encode("utf-8")
     path.write_bytes(data)
     return path
+
+
+def make_junction(link: Path, target: Path) -> None:
+    if os.name != "nt":
+        raise unittest.SkipTest("directory junctions are Windows-only")
+    result = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(link), str(target)],
+        capture_output=True,
+    )
+    if result.returncode != 0:
+        raise unittest.SkipTest("cannot create directory junction")
+
+
+def make_dir_link(link: Path, target: Path) -> None:
+    try:
+        os.symlink(target, link, target_is_directory=True)
+        return
+    except (OSError, NotImplementedError):
+        pass
+    make_junction(link, target)
+
+
+def _hold_lock_in_child(lock_path: str, root: str, ready) -> None:
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    import core as child_core
+
+    lock = child_core.WorkspaceLock(Path(lock_path))
+    lock.acquire()
+    ready.set()
+    time.sleep(30)
 
 
 class CoreTestCase(unittest.TestCase):
@@ -403,6 +438,96 @@ class ApplyUndoTests(CoreTestCase):
             core.apply_plan(state, plan["plan_id"])
         self.assertTrue((self.src / "发票.pdf").exists())
 
+    def test_source_replaced_by_symlink_is_not_followed(self):
+        write(self.src / "a.pdf", b"%PDF-1.7 a")
+        outside = write(self.tmp / "outside" / "secret.pdf", b"%PDF-1.7 a")
+        state, plan = self.plan()
+        (self.src / "a.pdf").unlink()
+        try:
+            os.symlink(outside, self.src / "a.pdf")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks are not available")
+        with self.assertRaises(core.TidyError) as ctx:
+            core.apply_plan(state, plan["plan_id"])
+        self.assertIn("不是普通文件", str(ctx.exception))
+        self.assertTrue(outside.is_file())
+        self.assertFalse((self.dst / "documents" / "a.pdf").exists())
+
+    def test_apply_rejects_dest_subdir_replaced_by_link_outside(self):
+        write(self.src / "a.pdf", b"%PDF-1.7 a")
+        state, plan = self.plan()
+        outside = self.tmp / "outside"
+        outside.mkdir()
+        self.dst.mkdir()
+        make_dir_link(self.dst / "documents", outside)
+        with self.assertRaises(core.TidyError) as ctx:
+            core.apply_plan(state, plan["plan_id"])
+        self.assertIn("越界", str(ctx.exception))
+        self.assertFalse((outside / "a.pdf").exists())
+        self.assertTrue((self.src / "a.pdf").is_file())
+
+    def test_undo_rejects_dest_subdir_replaced_by_link_outside(self):
+        self._populate()
+        state, plan = self.plan()
+        state, outcome = core.apply_plan(state, plan["plan_id"])
+        outside = self.tmp / "outside"
+        (outside / "images").mkdir(parents=True)
+        moved = self.dst / "images" / "截图.png"
+        shutil.move(str(moved), str(outside / "images" / "截图.png"))
+        moved.parent.rmdir()
+        make_dir_link(moved.parent, outside / "images")
+        with self.assertRaises(core.TidyError) as ctx:
+            core.undo_batch(state, outcome["batch_id"])
+        self.assertIn("越界", str(ctx.exception))
+        self.assertTrue((outside / "images" / "截图.png").is_file())
+        self.assertFalse((self.src / "截图.png").exists())
+
+    def test_apply_rechecks_dest_parent_before_each_move(self):
+        write(self.src / "a.pdf", b"%PDF-1.7 a")
+        write(self.src / "b.png", b"\x89PNG\r\n\x1a\n" + b"b" * 8)
+        state, plan = self.plan()
+        outside = self.tmp / "outside"
+        outside.mkdir()
+        original_move = core._move_file
+
+        def move_then_swap(source, destination):
+            original_move(source, destination)
+            if destination.parent.name == "documents":
+                make_dir_link(self.dst / "images", outside)
+
+        with mock.patch.object(core, "_move_file", side_effect=move_then_swap):
+            with self.assertRaises(core.TidyError) as ctx:
+                core.apply_plan(state, plan["plan_id"])
+        self.assertIn("越界", str(ctx.exception))
+        self.assertFalse((outside / "b.png").exists())
+        self.assertTrue((self.src / "b.png").is_file())
+        self.assertEqual(state["batches"][-1]["status"], "partial")
+        self.assertEqual(len(state["batches"][-1]["done"]), 1)
+
+    def test_undo_rechecks_dest_parent_before_each_move(self):
+        write(self.src / "a.pdf", b"%PDF-1.7 a")
+        write(self.src / "b.png", b"\x89PNG\r\n\x1a\n" + b"b" * 8)
+        state, plan = self.plan()
+        state, outcome = core.apply_plan(state, plan["plan_id"])
+        outside = self.tmp / "outside"
+        (outside / "documents").mkdir(parents=True)
+        original_move = core._move_file
+
+        def restore_then_swap(source, destination):
+            original_move(source, destination)
+            if destination.parent == self.src:
+                documents = self.dst / "documents"
+                shutil.move(str(documents / "a.pdf"), str(outside / "documents" / "a.pdf"))
+                documents.rmdir()
+                make_dir_link(documents, outside / "documents")
+
+        with mock.patch.object(core, "_move_file", side_effect=restore_then_swap):
+            with self.assertRaises(core.TidyError) as ctx:
+                core.undo_batch(state, outcome["batch_id"])
+        self.assertIn("越界", str(ctx.exception))
+        self.assertTrue((outside / "documents" / "a.pdf").is_file())
+        self.assertFalse((self.src / "a.pdf").exists())
+
     def test_history_summary(self):
         self._populate()
         state, plan = self.plan()
@@ -421,6 +546,163 @@ class ApplyUndoTests(CoreTestCase):
         self.assertEqual(state["plans"], [])
         raw = json.loads(json.dumps(state, ensure_ascii=False))
         self.assertEqual(core.load_state(raw), state)
+
+
+class ContainmentTests(CoreTestCase):
+    def test_check_contained_rejects_when_resolution_fails(self):
+        target = write(self.src / "a.pdf", b"%PDF-1.7 a")
+        with mock.patch.object(Path, "resolve", side_effect=OSError("symlink loop")):
+            with self.assertRaises(core.TidyError):
+                core._check_contained(target, self.src, "源文件")
+
+    def test_check_contained_accepts_paths_under_symlinked_root(self):
+        real_root = self.tmp / "real-ws"
+        (real_root / "downloads").mkdir(parents=True)
+        write(real_root / "downloads" / "a.pdf", b"%PDF-1.7 a")
+        link_root = self.tmp / "ws-link"
+        make_dir_link(link_root, real_root)
+        core._check_contained(
+            link_root / "downloads" / "a.pdf",
+            core.lexical_root(link_root / "downloads"),
+            "源文件",
+        )
+        core._check_contained(
+            real_root / "downloads" / "a.pdf",
+            core.lexical_root(real_root / "downloads"),
+            "源文件",
+        )
+
+
+class MoveFileRaceTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="inbox-tidy-race-"))
+        self.addCleanup(lambda: shutil.rmtree(self.tmp, ignore_errors=True))
+
+    def test_move_file_refuses_when_destination_appears_after_precheck(self):
+        source = write(self.tmp / "source.pdf", b"new content")
+        destination = write(self.tmp / "dest.pdf", b"existing content")
+        with mock.patch("os.path.lexists", return_value=False):
+            with self.assertRaises(OSError) as ctx:
+                core._move_file(source, destination)
+        self.assertIn("目标文件已存在", str(ctx.exception))
+        self.assertEqual(destination.read_bytes(), b"existing content")
+        self.assertEqual(source.read_bytes(), b"new content")
+
+    def test_move_file_moves_normally(self):
+        source = write(self.tmp / "a.pdf", b"hello")
+        destination = self.tmp / "sub" / "a.pdf"
+        destination.parent.mkdir()
+        core._move_file(source, destination)
+        self.assertEqual(destination.read_bytes(), b"hello")
+        self.assertFalse(source.exists())
+
+    def test_copy_fallback_refuses_existing_destination(self):
+        source = write(self.tmp / "source.pdf", b"new content")
+        destination = write(self.tmp / "dest.pdf", b"existing content")
+        with self.assertRaises(OSError):
+            core._copy_move_no_clobber(source, destination)
+        self.assertEqual(destination.read_bytes(), b"existing content")
+        self.assertEqual(source.read_bytes(), b"new content")
+
+    def test_copy_fallback_moves_file(self):
+        source = write(self.tmp / "source.pdf", b"new content")
+        destination = self.tmp / "dest.pdf"
+        core._copy_move_no_clobber(source, destination)
+        self.assertEqual(destination.read_bytes(), b"new content")
+        self.assertFalse(source.exists())
+
+
+class WorkspaceLockTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="inbox-tidy-lock-"))
+        self.addCleanup(lambda: shutil.rmtree(self.tmp, ignore_errors=True))
+        self.lock_path = self.tmp / "state.lock"
+
+    def test_lock_is_exclusive_across_handles_and_released(self):
+        first = core.WorkspaceLock(self.lock_path)
+        second = core.WorkspaceLock(self.lock_path, timeout=0.2)
+        first.acquire()
+        try:
+            with self.assertRaises(core.TidyError) as ctx:
+                second.acquire()
+            self.assertIn("正在进行", str(ctx.exception))
+        finally:
+            first.release()
+        second.acquire()
+        second.release()
+        third = core.WorkspaceLock(self.lock_path, timeout=1.0)
+        third.acquire()
+        third.release()
+
+    def test_lock_creates_missing_parent_directory(self):
+        lock = core.WorkspaceLock(self.tmp / "nested" / "dir" / "state.lock")
+        with lock:
+            self.assertTrue((self.tmp / "nested" / "dir" / "state.lock").is_file())
+
+    def test_lock_is_released_when_holder_process_exits(self):
+        ctx = multiprocessing.get_context("spawn")
+        ready = ctx.Event()
+        proc = ctx.Process(
+            target=_hold_lock_in_child,
+            args=(str(self.lock_path), str(ROOT), ready),
+        )
+        proc.start()
+
+        def cleanup():
+            if proc.is_alive():
+                proc.kill()
+            proc.join(10)
+            proc.close()
+
+        self.addCleanup(cleanup)
+        self.assertTrue(ready.wait(30), "lock holder process did not start")
+        contender = core.WorkspaceLock(self.lock_path, timeout=0.3)
+        with self.assertRaises(core.TidyError):
+            contender.acquire()
+        proc.kill()
+        proc.join(10)
+        recovering = core.WorkspaceLock(self.lock_path, timeout=5.0)
+        recovering.acquire()
+        recovering.release()
+
+
+class SymlinkedWorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="inbox-tidy-link-"))
+        self.addCleanup(lambda: shutil.rmtree(self.tmp, ignore_errors=True))
+
+    def _roundtrip(self, link_root: Path, real_root: Path):
+        write(real_root / "downloads" / "发票.pdf", b"%PDF-1.7 a")
+        write(real_root / "downloads" / "截图.png", b"\x89PNG\r\n\x1a\n" + b"1" * 8)
+        state = core.default_state()
+        state, plan = core.plan_files(
+            state,
+            source_dir=link_root / "downloads",
+            dest_dir=link_root / "organized",
+        )
+        self.assertEqual(plan["source_dir"], str(real_root / "downloads"))
+        state, outcome = core.apply_plan(state, plan["plan_id"])
+        self.assertEqual(outcome["moved"], 2)
+        self.assertTrue((real_root / "organized" / "documents" / "发票.pdf").is_file())
+        self.assertTrue((real_root / "organized" / "images" / "截图.png").is_file())
+        state, undo = core.undo_batch(state, outcome["batch_id"])
+        self.assertEqual(undo["restored"], 2)
+        self.assertTrue((real_root / "downloads" / "发票.pdf").is_file())
+        self.assertFalse((real_root / "organized").exists())
+
+    def test_workspace_root_mounted_through_symlink(self):
+        real_root = self.tmp / "real-ws"
+        (real_root / "downloads").mkdir(parents=True)
+        link_root = self.tmp / "ws-link"
+        make_dir_link(link_root, real_root)
+        self._roundtrip(link_root, real_root)
+
+    def test_workspace_root_mounted_through_junction(self):
+        real_root = self.tmp / "real-ws"
+        (real_root / "downloads").mkdir(parents=True)
+        link_root = self.tmp / "ws-junction"
+        make_junction(link_root, real_root)
+        self._roundtrip(link_root, real_root)
 
 
 if __name__ == "__main__":
