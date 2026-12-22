@@ -112,7 +112,7 @@ qwenpaw plugin install ./inbox-tidy
 
 ### 方式二：AgentScope 插件市场
 
-在 AgentScope 插件市场（Plugin Marketplace）搜索 **Inbox Tidy · 收件箱整理**，下载 `inbox-tidy-1.0.0.zip` 或直接安装；发布包内容与 GitHub 仓库根目录一致。
+在 AgentScope 插件市场（Plugin Marketplace）搜索 **Inbox Tidy · 收件箱整理**，下载 `inbox-tidy-1.0.1.zip` 或直接安装；发布包内容与 GitHub 仓库根目录一致。
 
 安装后在 QwenPaw 控制台的插件/工具页确认 4 个工具已启用：`inbox_tidy_plan`、`inbox_tidy_apply`、`inbox_tidy_undo`、`inbox_tidy_history`。
 
@@ -182,7 +182,7 @@ python scripts/verify_dist.py
 | 官方检查 `python -m qwenpaw.plugins.check ./inbox-tidy --runtime` | `ok=true`，`compatibility=compatible`，`runtime_checked=true`，生命周期 `load / activation / cleanup` 全部 passed，无 findings |
 | 可复现案例 `scripts/verify_cases.py` | 3/3 PASS（两次连续运行结果一致） |
 | 真实宿主端到端（2026-12-19，`qwenpaw plugin install` + `qwenpaw app` 对话，模型 `Qwen/Qwen3.8-Flash-Next`） | 4 轮自然语言对话通过：生成计划 `p-0001`（扫描 8、移动 4、重复 1、忽略 3，未移动文件）→ 确认后执行 `b-0001`（移动 4、磁盘核对一致）→ 撤回恢复 4 个并清理新建目录 → 历史显示 `p-0001` / `b-0001` 均为 `undone` |
-| 发布包 `dist/inbox-tidy-1.0.0.zip` | `build_zip.py` + `verify_dist.py`（解压 → 官方检查 → `PluginTestHost` 冒烟：4 工具、plan→apply→undo、越界拒绝）通过 |
+| 发布包 `dist/inbox-tidy-1.0.1.zip` | `build_zip.py` + `verify_dist.py`（解压 → 官方检查 → `PluginTestHost` 冒烟：4 工具、plan→apply→undo、越界拒绝）通过 |
 
 > `python -m unittest discover -s tests` 在 QwenPaw 虚拟环境里会同时运行 core（38）与宿主（6）共 44 个测试；在只有标准库的 Python 里宿主测试自动跳过，显示 `OK (skipped=6)`。
 
@@ -199,14 +199,14 @@ inbox-tidy/
 ├── cases/                   # 3 个可复现案例（task.md / steps.json / inputs / expected.json / actual.json）
 ├── scripts/
 │   ├── verify_cases.py      # 案例复现与校验（纯标准库）
-│   ├── build_zip.py         # 生成 dist/inbox-tidy-1.0.0.zip
+│   ├── build_zip.py         # 生成 dist/inbox-tidy-1.0.1.zip
 │   └── verify_dist.py       # 解压发布包 → 官方检查 → PluginTestHost 冒烟
 ├── docs/                    # 提交材料与部署核对记录（不进入发布 zip）
 ├── README.md
 └── LICENSE                  # Apache License 2.0
 ```
 
-发布 zip `dist/inbox-tidy-1.0.0.zip` 只包含插件运行时需要的 5 个文件：`plugin.json`、`main.py`、`core.py`、`README.md`、`LICENSE`。
+发布 zip `dist/inbox-tidy-1.0.1.zip` 只包含插件运行时需要的 5 个文件：`plugin.json`、`main.py`、`core.py`、`README.md`、`LICENSE`。
 
 ## 兼容性与限制
 

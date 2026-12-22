@@ -1,7 +1,7 @@
 {
   "id": "inbox-tidy",
   "name": "Inbox Tidy · 收件箱整理",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "tool",
   "description": "Safely tidy a workspace folder: classify files by type, skip duplicates, rename collisions, and undo every batch.",
   "author": "Jefsky",
